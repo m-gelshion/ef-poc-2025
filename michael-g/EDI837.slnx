@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/docs/" />
+  <Folder Name="/samples/">
+    <File Path="samples/837P.edi" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EDI837.Common/EDI837.Common.csproj" Id="1ec9cb04-ab13-449d-a79b-225c6d61590a" />
+    <Project Path="src/EDI837.ConsoleApp/EDI837.ConsoleApp.csproj" />
+    <Project Path="src/EDI837.Services/EDI837.Services.csproj" Id="57e1142f-1866-45c5-a9b2-c533d7317546" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EDI837.Tests/EDI837.Tests.csproj" />
+  </Folder>
+</Solution>
