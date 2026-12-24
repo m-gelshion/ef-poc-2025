@@ -9,11 +9,6 @@ internal class Hipaa5010DbContext(DbContextOptions<Hipaa5010DbContext> options) 
     public DbSet<DbEdi837Transaction> Transactions => Set<DbEdi837Transaction>();
     public DbSet<DbEdi837Claim> Claims => Set<DbEdi837Claim>();
 
-    public void DetachEntity<TEntity>(TEntity entity) where TEntity : class
-    {
-        Entry(entity).State = EntityState.Detached;
-    }
-
     #region Migration Definition
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

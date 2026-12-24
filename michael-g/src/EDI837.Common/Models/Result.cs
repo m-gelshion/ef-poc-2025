@@ -1,67 +1,36 @@
 ﻿namespace EDI837.Common.Models;
 
-/// <summary>
-/// Serves as a common container for a service response
-/// </summary>
 public class Result
 {
-    private Result() { }
+    protected Result(IEnumerable<string>? errors = null, Exception? exception = null)
+    {
+        Errors = errors?.ToArray() ?? [];
+        Exception = exception;
+        IsFailure = errors is not null;
+    }
 
-    public object? Value { get; init; }
+    public bool IsFailure { get; }
+    public IReadOnlyList<string> Errors { get; }
+    public Exception? Exception { get; }
 
-    public bool IsFailure { get; init; }
+    public static Result Success() => new();
+    public static Result Failure(IEnumerable<string> errors) => new(errors);
+    public static Result Failure(Exception ex) => new([ex.Message], ex);
+    public static Result<T> Success<T>(T value) => new(value);
+    public static Result<T> Failure<T>(IEnumerable<string> errors) => new(errors);
+    public static Result<T> Failure<T>(Exception ex) => new([ex.Message], ex);
+}
 
-    public IEnumerable<string> Errors { get; init; } = [];
+public sealed class Result<T> : Result
+{
+    private readonly T? _value;
 
-    public Exception? Exception { get; init; }
+    internal Result(T value) => _value = value;
 
-    /// <summary>
-    /// A failed result with a collection of errors
-    /// </summary>
-    public static Result Failure(IEnumerable<string> errors)
-        => new()
-        {
-            IsFailure = true,
-            Errors = errors
-        };
+    internal Result(IEnumerable<string> errors, Exception? ex = null)
+        : base(errors, ex) { }
 
-    /// <summary>
-    /// A failed result that originated from an <seealso cref="Exception"/> ="Exception"/>
-    /// </summary>
-    public static Result Failure(Exception exception)
-        => new()
-        {
-            IsFailure = true,
-            Errors = [exception.Message],
-            Exception = exception
-        };
-
-    /// <summary>
-    /// Represents a <see langword="void"/> result that was successful
-    /// </summary>
-    public static Result Success()
-        => new();
-
-    /// <summary>
-    /// A successful result that contains data
-    /// </summary>
-    /// <param name="value">
-    /// The returned data from a call.  To strongly type it use <seealso cref="GetValue{T}"/>
-    /// </param>
-    public static Result Success(object? value)
-        => new()
-        {
-            Value = value
-        };
-
-    /// <summary>
-    /// Attempts to retrieve the stored value as <see cref="{T}"/>
-    /// <para>
-    /// Note: Returns <see langword="null""/> if no value is found or the value does not match the specified type
-    /// </para>
-    /// </summary>
-    public T? GetValue<T>()
-        => Value is T val
-            ? val
-            : default;
+    public T Value => IsFailure
+        ? throw new InvalidOperationException("A failed result has no value.")
+        : _value!;
 }

@@ -3,7 +3,7 @@ using EdiFabric.Core.Model.Edi.X12;
 using EdiFabric.Templates.Hipaa5010;
 using System.Globalization;
 
-namespace EDI837.Common.Mappers;
+namespace EDI837.Services.Mappers;
 
 public static class TS837PMapper
 {

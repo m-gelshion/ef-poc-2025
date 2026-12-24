@@ -41,9 +41,8 @@ internal partial class EdiFabricService(
         return Result.Success();
     }
 
-    public async Task<IEnumerable<IEdiItem>> ReadAsync(FileInfo file, string templateName, CancellationToken cancellationToken)
+    public async Task<IEnumerable<IEdiItem>> ReadAsync(Stream stream, string templateName, CancellationToken cancellationToken)
     {
-        using var stream = file.OpenRead();
         using var reader = new X12Reader(stream, templateName);
         var items = await reader.ReadToEndAsync(cancellationToken);
         return [.. items];

@@ -1,6 +1,6 @@
 ﻿using EDI837.Common.Models;
+using EDI837.Common.Repositories;
 using EDI837.Common.Services;
-using EDI837.Data.Repositories;
 using EDI837.Services.Tests.Helpers;
 using EdiFabric.Core.Model.Edi;
 using Microsoft.Extensions.Logging;
@@ -11,9 +11,9 @@ using System.IO.Abstractions.TestingHelpers;
 namespace EDI837.Services.Tests;
 
 [TestFixture]
-public class Edi837ParserServicesTests
+public class Edi837IngestionServicesTests
 {
-    private static Edi837ParserService CreateSystemUnderTest(
+    private static Edi837IngestionService CreateSystemUnderTest(
         IEdi837Repository repository,
         IEdiFabricService ediService,
         IFileSystem fileSystem
@@ -22,7 +22,7 @@ public class Edi837ParserServicesTests
             repository,
             ediService,
             fileSystem,
-            Mock.Of<ILogger<Edi837ParserService>>()
+            Mock.Of<ILogger<Edi837IngestionService>>()
         );
 
     public class When_invoking_service()
@@ -50,7 +50,7 @@ public class Edi837ParserServicesTests
             );
 
             // Act
-            var result = await service.ParseAsync(invalidFile, CancellationToken.None);
+            var result = await service.IngestAsync(invalidFile, CancellationToken.None);
 
             // Assert
             Assert.Multiple(
@@ -64,7 +64,7 @@ public class Edi837ParserServicesTests
         }
 
         [Test]
-        public async Task Then_should_parse_file_successfully()
+        public async Task Then_should_ingest_file_successfully()
         {
             // Arrange
             var file = new FileInfo(@"C:\test\837.edi"); // This is mocked by IFileSystem, does not need to exist
@@ -86,7 +86,7 @@ public class Edi837ParserServicesTests
 
             var ediService = Mock.Of<IEdiFabricService>();
             Mock.Get(ediService)
-                .Setup(svc => svc.ReadAsync(It.IsAny<FileInfo>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Setup(svc => svc.ReadAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync([isa, gs, tx]);
             Mock.Get(ediService)
                 .Setup(svc => svc.ValidateAsync(It.IsAny<EdiMessage>(), It.IsAny<CancellationToken>()))
@@ -106,13 +106,13 @@ public class Edi837ParserServicesTests
             );
 
             // Act
-            var result = await service.ParseAsync(file, CancellationToken.None);
+            var result = await service.IngestAsync(file, CancellationToken.None);
 
             // Assert
             Assert.Multiple(
                 () =>
                 {
-                    var summaries = result.GetValue<IEnumerable<ParseSummary>>();
+                    var summaries = result.Value;
                     Assert.That(result.IsFailure, Is.False);
                     Assert.That(result.Exception, Is.Null);
                     Assert.That(summaries, Does.Contain(expectedSummary));

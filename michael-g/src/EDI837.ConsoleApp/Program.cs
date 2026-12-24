@@ -10,11 +10,10 @@ using var cts = new CancellationTokenSource();
 var host = Host.CreateDefaultBuilder(args)
     .ConfigureAppConfiguration(configuration => configuration.AddDotNetEnv())
     .ConfigureServices(
-        async (context, services) =>
+        (context, services) =>
         {
             var config = context.Configuration;
-            services.Configure<ApplicationSettings>(config)
-                .AddConsoleAppDependencies()
+            services.AddConsoleAppDependencies()
                 .AddServicesDependencies(config)
                 .AddScoped<App>();
         }
@@ -22,6 +21,7 @@ var host = Host.CreateDefaultBuilder(args)
 
 var builder = host.Build();
 
-var app = builder.Services.GetRequiredService<App>();
+using var scope = builder.Services.CreateScope();
+var app = scope.ServiceProvider.GetRequiredService<App>();
 
 await app.RunAsync(cts.Token);

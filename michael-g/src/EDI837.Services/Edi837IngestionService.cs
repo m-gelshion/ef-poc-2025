@@ -1,7 +1,7 @@
-﻿using EDI837.Common.Mappers;
-using EDI837.Common.Models;
+﻿using EDI837.Common.Models;
+using EDI837.Common.Repositories;
 using EDI837.Common.Services;
-using EDI837.Data.Repositories;
+using EDI837.Services.Mappers;
 using EdiFabric.Core.Model.Edi.ErrorContexts;
 using EdiFabric.Core.Model.Edi.X12;
 using EdiFabric.Templates.Hipaa5010;
@@ -10,19 +10,19 @@ using System.IO.Abstractions;
 
 namespace EDI837.Services;
 
-internal partial class Edi837ParserService(
+internal partial class Edi837IngestionService(
     IEdi837Repository repository,
     IEdiFabricService ediService,
     IFileSystem fileSystem,
-    ILogger<Edi837ParserService> logger
-) : IEdi837ParserService
+    ILogger<Edi837IngestionService> logger
+) : IEdi837IngestionService
 {
     private readonly IEdi837Repository _repository = repository;
     private readonly IEdiFabricService _ediService = ediService;
     private readonly IFileSystem _fileSystem = fileSystem;
     private readonly ILogger _logger = logger;
 
-    public async Task<Result> ParseAsync(FileInfo file, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<ParseSummary>>> IngestAsync(FileInfo file, CancellationToken cancellationToken)
     {
         var path = file.FullName;
         LogStartingParseInfo(path);
@@ -31,8 +31,12 @@ internal partial class Edi837ParserService(
 
         try
         {
-            var rawX12Content = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
-            var items = await _ediService.ReadAsync(file, "EdiFabric.Templates.Hipaa", cancellationToken);
+            var bytes = await _fileSystem.File.ReadAllBytesAsync(path, cancellationToken);
+            using var textReader = new StreamReader(new MemoryStream(bytes));
+            var rawX12Content = await textReader.ReadToEndAsync(cancellationToken);
+
+            using var ediStream = new MemoryStream(bytes);
+            var items = await _ediService.ReadAsync(ediStream, "EdiFabric.Templates.Hipaa", cancellationToken);
             var currentIsa = default(ISA?);
             var currentGs = default(GS?);
 
@@ -41,7 +45,7 @@ internal partial class Edi837ParserService(
                 if (item is ReaderErrorContext readerError)
                 {
                     LogParseError(path, readerError.Message, readerError.Exception);
-                    return Result.Failure([readerError.Message]);
+                    return Result.Failure<IEnumerable<ParseSummary>>([readerError.Message]);
                 }
 
                 if (item is ISA isa)
@@ -64,7 +68,7 @@ internal partial class Edi837ParserService(
                     var validationResult = await _ediService.ValidateAsync(transactionTemplate, cancellationToken);
                     if (validationResult.IsFailure)
                     {
-                        return validationResult;
+                        return Result.Failure<IEnumerable<ParseSummary>>(validationResult.Errors);
                     }
 
                     var transaction = TS837PMapper.ToDomainModel(
@@ -92,12 +96,12 @@ internal partial class Edi837ParserService(
         {
             var msg = exception.Message;
             LogParseError(path, msg, exception);
-            return Result.Failure(exception);
+            return Result.Failure<IEnumerable<ParseSummary>>(exception);
         }
 
         LogParseSuccessInfo(path);
 
-        return Result.Success(summaries);
+        return Result.Success<IEnumerable<ParseSummary>>(summaries);
     }
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "Starting the parse process for '{path}'")]

@@ -7,7 +7,7 @@ public interface IEdiFabricService
 {
     Result LoadLicense();
 
-    Task<IEnumerable<IEdiItem>> ReadAsync(FileInfo file, string templateName, CancellationToken cancellation);
+    Task<IEnumerable<IEdiItem>> ReadAsync(Stream stream, string templateName, CancellationToken cancellation);
 
     Task<Result> ValidateAsync<T>(T template, CancellationToken cancellationToken)
         where T : EdiMessage;

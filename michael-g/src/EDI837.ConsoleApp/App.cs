@@ -7,13 +7,13 @@ namespace EDI837.ConsoleApp;
 
 internal partial class App(
     IEdiFabricService ediService,
-    IEdi837ParserService parser,
+    IEdi837IngestionService parser,
     IApplicationSettings appSettings,
     ILogger<App> logger
 )
 {
     private readonly IEdiFabricService _ediService = ediService;
-    private readonly IEdi837ParserService _parser = parser;
+    private readonly IEdi837IngestionService _parser = parser;
     private readonly IApplicationSettings _appSettings = appSettings;
     private readonly ILogger _logger = logger;
 
@@ -38,15 +38,14 @@ internal partial class App(
             return;
         }
 
-        var result = await _parser.ParseAsync(file, cancellationToken);
+        var result = await _parser.IngestAsync(file, cancellationToken);
         if (result.IsFailure)
         {
             OutputErrors(result.Errors);
             return;
         }
 
-        var summaries = result.GetValue<IEnumerable<ParseSummary>>() ?? [];
-        OutputSummaries(summaries);
+        OutputSummaries(result.Value);
     }
 
     private static void OutputErrors(IEnumerable<string> errors)

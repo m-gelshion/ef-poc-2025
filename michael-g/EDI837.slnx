@@ -1,5 +1,7 @@
 <Solution>
-  <Folder Name="/docs/" />
+  <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
+  </Folder>
   <Folder Name="/samples/">
     <File Path="samples/837P.edi" />
   </Folder>
