@@ -2,7 +2,7 @@
 
 namespace EDI837.Common.Services;
 
-public interface IEDI837ParserService
+public interface IEdi837ParserService
 {
     Task<Result> ParseAsync(FileInfo file, CancellationToken cancellationToken);
 }

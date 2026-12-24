@@ -4,18 +4,22 @@ using EDI837.Common.Services;
 using EDI837.Data.Repositories;
 using EdiFabric.Core.Model.Edi.ErrorContexts;
 using EdiFabric.Core.Model.Edi.X12;
-using EdiFabric.Framework.Readers;
 using EdiFabric.Templates.Hipaa5010;
 using Microsoft.Extensions.Logging;
+using System.IO.Abstractions;
 
 namespace EDI837.Services;
 
-internal partial class EDI837ParserService(
+internal partial class Edi837ParserService(
     IEdi837Repository repository,
-    ILogger<EDI837ParserService> logger
-) : IEDI837ParserService
+    IEdiFabricService ediService,
+    IFileSystem fileSystem,
+    ILogger<Edi837ParserService> logger
+) : IEdi837ParserService
 {
     private readonly IEdi837Repository _repository = repository;
+    private readonly IEdiFabricService _ediService = ediService;
+    private readonly IFileSystem _fileSystem = fileSystem;
     private readonly ILogger _logger = logger;
 
     public async Task<Result> ParseAsync(FileInfo file, CancellationToken cancellationToken)
@@ -27,12 +31,8 @@ internal partial class EDI837ParserService(
 
         try
         {
-            var rawX12Content = await File.ReadAllTextAsync(path, cancellationToken);
-
-            using var stream = file.OpenRead();
-            using var reader = new X12Reader(stream, "EdiFabric.Templates.Hipaa");
-
-            var items = await reader.ReadToEndAsync(cancellationToken);
+            var rawX12Content = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
+            var items = await _ediService.ReadAsync(file, "EdiFabric.Templates.Hipaa", cancellationToken);
             var currentIsa = default(ISA?);
             var currentGs = default(GS?);
 
@@ -61,11 +61,10 @@ internal partial class EDI837ParserService(
                     && currentIsa is not null
                 )
                 {
-                    var (isValid, errorContext) = await transactionTemplate.IsValidAsync(cancellationToken);
-                    if (!isValid)
+                    var validationResult = await _ediService.ValidateAsync(transactionTemplate, cancellationToken);
+                    if (validationResult.IsFailure)
                     {
-                        var errors = errorContext.Flatten();
-                        return Result.Failure(errors);
+                        return validationResult;
                     }
 
                     var transaction = TS837PMapper.ToDomainModel(
@@ -93,7 +92,7 @@ internal partial class EDI837ParserService(
         {
             var msg = exception.Message;
             LogParseError(path, msg, exception);
-            return Result.Failure([msg]);
+            return Result.Failure(exception);
         }
 
         LogParseSuccessInfo(path);

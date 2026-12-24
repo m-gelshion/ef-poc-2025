@@ -1,5 +1,4 @@
-﻿using EDI837.Common.Data;
-using EDI837.Data.Sql.EfCore;
+﻿using EDI837.Data.Sql.EfCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

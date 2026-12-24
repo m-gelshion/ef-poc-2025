@@ -11,6 +11,6 @@
     <Project Path="src/EDI837.Services/EDI837.Services.csproj" Id="57e1142f-1866-45c5-a9b2-c533d7317546" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/EDI837.Tests/EDI837.Tests.csproj" />
+    <Project Path="tests/EDI837.Tests/EDI837.Services.Tests.csproj" />
   </Folder>
 </Solution>

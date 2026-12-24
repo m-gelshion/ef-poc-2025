@@ -2,14 +2,16 @@
 using EDI837.Common.Services;
 using EDI837.Common.Settings;
 using EdiFabric;
+using EdiFabric.Core.Model.Edi;
+using EdiFabric.Framework.Readers;
 using Microsoft.Extensions.Logging;
 
 namespace EDI837.Services;
 
-internal partial class EdiFabricLicenseService(
+internal partial class EdiFabricService(
     IApplicationSettings settings,
-    ILogger<EdiFabricLicenseService> logger
-) : IEdiFabricLicenseService
+    ILogger<EdiFabricService> logger
+) : IEdiFabricService
 {
     private readonly IApplicationSettings _settings = settings;
     private readonly ILogger _logger = logger;
@@ -33,11 +35,41 @@ internal partial class EdiFabricLicenseService(
         catch (Exception exception)
         {
             LogLicenseError(exception.Message, exception);
-            return Result.Failure([exception.Message]);
+            return Result.Failure(exception);
         }
 
         return Result.Success();
     }
+
+    public async Task<IEnumerable<IEdiItem>> ReadAsync(FileInfo file, string templateName, CancellationToken cancellationToken)
+    {
+        using var stream = file.OpenRead();
+        using var reader = new X12Reader(stream, templateName);
+        var items = await reader.ReadToEndAsync(cancellationToken);
+        return [.. items];
+    }
+
+    public async Task<Result> ValidateAsync<T>(T template, CancellationToken cancellationToken)
+        where T: EdiMessage
+    {
+        try
+        {
+            var (isValid, errorContext) = await template.IsValidAsync(cancellationToken);
+            if (!isValid)
+            {
+                var errors = errorContext.Flatten();
+                return Result.Failure(errors);
+            }
+        }
+        catch (Exception exception)
+        {
+            return Result.Failure(exception);
+        }
+
+        return Result.Success();
+    }
+
+    #region LoggerMessages
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "There was an issue while loading the EdiFabric license: {message}")]
     private partial void LogLicenseError(string message, Exception exception);
@@ -50,4 +82,5 @@ internal partial class EdiFabricLicenseService(
 
     [LoggerMessage(EventId = 4, Level = LogLevel.Information, Message = "EdiFabric License Validated")]
     private partial void LogLicenseValidatedInfo();
+    #endregion
 }

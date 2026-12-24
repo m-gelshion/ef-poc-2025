@@ -13,11 +13,27 @@ public class Result
 
     public IEnumerable<string> Errors { get; init; } = [];
 
+    public Exception? Exception { get; init; }
+
+    /// <summary>
+    /// A failed result with a collection of errors
+    /// </summary>
     public static Result Failure(IEnumerable<string> errors)
         => new()
         {
             IsFailure = true,
             Errors = errors
+        };
+
+    /// <summary>
+    /// A failed result that originated from an <seealso cref="Exception"/> ="Exception"/>
+    /// </summary>
+    public static Result Failure(Exception exception)
+        => new()
+        {
+            IsFailure = true,
+            Errors = [exception.Message],
+            Exception = exception
         };
 
     /// <summary>

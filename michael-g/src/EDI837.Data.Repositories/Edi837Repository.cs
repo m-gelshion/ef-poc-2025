@@ -1,5 +1,4 @@
-﻿using EDI837.Common.Data;
-using EDI837.Common.Models;
+﻿using EDI837.Common.Models;
 using EDI837.Data.Sql.EfCore.Interfaces;
 using EDI837.Data.Sql.EfCore.Models;
 using Microsoft.EntityFrameworkCore;

@@ -11,11 +11,17 @@
     <PackageReference Include="EdiFabric.Templates.Hipaa" Version="3.0.1" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EDI837.Common\EDI837.Common.csproj" />
     <ProjectReference Include="..\EDI837.Data.Repositories\EDI837.Data.Repositories.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EDI837.Services.Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
 </Project>

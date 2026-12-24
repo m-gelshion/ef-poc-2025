@@ -2,6 +2,7 @@
 using EDI837.Data.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.IO.Abstractions;
 
 namespace EDI837.Services;
 
@@ -11,8 +12,9 @@ public static class DependencyInjection
     {
         services
             .AddRepositoryDependencies(configuration)
-            .AddTransient<IEDI837ParserService, EDI837ParserService>()
-            .AddTransient<IEdiFabricLicenseService, EdiFabricLicenseService>();
+            .AddScoped<IEdi837ParserService, Edi837ParserService>()
+            .AddScoped<IEdiFabricService, EdiFabricService>()
+            .AddSingleton<IFileSystem, FileSystem>();
 
         return services;
     }

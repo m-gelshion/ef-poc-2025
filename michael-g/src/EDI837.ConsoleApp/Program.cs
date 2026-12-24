@@ -24,4 +24,4 @@ var builder = host.Build();
 
 var app = builder.Services.GetRequiredService<App>();
 
-var result = await app.RunAsync(cts.Token);
+await app.RunAsync(cts.Token);
