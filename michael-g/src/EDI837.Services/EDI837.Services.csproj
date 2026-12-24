@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EDI837.Common\EDI837.Common.csproj" />
+    <ProjectReference Include="..\EDI837.Data.Repositories\EDI837.Data.Repositories.csproj" />
   </ItemGroup>
 
 </Project>

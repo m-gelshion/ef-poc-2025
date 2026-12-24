@@ -1,4 +1,5 @@
-﻿using EDI837.Common.Models;
+﻿using EDI837.Common.Data;
+using EDI837.Common.Models;
 using EDI837.Common.Services;
 using EDI837.Common.Settings;
 using EdiFabric.Templates.Hipaa5010;
@@ -38,10 +39,10 @@ internal partial class App(
         }
 
         var result = await _parser.ParseAsync(file, cancellationToken);
-        var parsedTransactions = result.GetValue<IEnumerable<TS837P>>() ?? [];
-        if (result.IsFailure || !parsedTransactions.Any())
+        var summaries = result.GetValue<IEnumerable<ParseSummary>>() ?? [];
+        if (result.IsFailure)
         {
-            Result.Failure(result.Errors);
+            return Result.Failure(result.Errors);
         }
 
         return Result.Success();

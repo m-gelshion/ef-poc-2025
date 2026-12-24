@@ -15,7 +15,7 @@ var host = Host.CreateDefaultBuilder(args)
             var config = context.Configuration;
             services.Configure<ApplicationSettings>(config)
                 .AddConsoleAppDependencies()
-                .AddServicesDependencies()
+                .AddServicesDependencies(config)
                 .AddScoped<App>();
         }
     );
